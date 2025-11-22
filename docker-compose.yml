@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  gpu-assistant:
+    build: .
+    container_name: gpu_rag_assistant
+    ports:
+      - "8000:8000"
+    volumes:
+      # Maps your current folder to /app. 
+      # IMPORTANT: This makes the 'mistral-7b-instruct-v0.2.Q4_K_M' file 
+      # visible to the container even if .dockerignore excluded it.
+      - .:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      # If you have an NVIDIA GPU and Nvidia Container Toolkit installed, uncomment below:
+      # - CMAKE_ARGS="-DGGML_CUBLAS=on" 
+    restart: unless-stopped

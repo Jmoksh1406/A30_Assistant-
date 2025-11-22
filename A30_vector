@@ -1,0 +1,128 @@
+import faiss
+import pandas as pd
+from sentence_transformers import SentenceTransformer
+import numpy as np
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
+import os
+
+# ---- NEW: Import Llama.cpp ----
+try:
+    from llama_cpp import Llama
+except ImportError:
+    print("="*50)
+    print("ERROR: 'llama_cpp' not found.")
+    print("Please install it: pip install llama-cpp-python")
+    print("="*50)
+    exit() # Exit if the critical dependency is missing
+
+# ---- Initialize Flask App ----
+app = Flask(__name__, static_folder='.', static_url_path='')
+CORS(app)
+
+# ---- Load Models & Data (on startup) ----
+print("Loading vector database (FAISS index)...")
+index = faiss.read_index("a30_vector.index")
+print("Loading text data...")
+texts = pd.read_csv("a30_vector_texts.csv")["text"].tolist()
+print("Loading sentence transformer model (all-MiniLM-L6-v2)...")
+model_embed = SentenceTransformer("all-MiniLM-L6-v2")
+
+# ---- NEW: Load Local LLM (Llama.cpp) ----
+# --- UPDATED: Changed model name to match the download ---
+MODEL_NAME = "mistral-7b-instruct-v0.1.Q4_K_M.gguf"
+# ---
+MODEL_PATH = os.path.join(os.getcwd(), MODEL_NAME)
+
+llm = None
+if os.path.exists(MODEL_PATH):
+    print(f"Loading local LLM: {MODEL_NAME}...")
+    llm = Llama(model_path=MODEL_PATH, n_ctx=4096, n_threads=8, verbose=False)
+    print("✅ Local LLM loaded.")
+else:
+    print("="*50)
+    print(f"WARNING: LLM model file not found at {MODEL_PATH}")
+    print(f"The app will run, but the /query endpoint will fail.")
+    print(f"Please download '{MODEL_NAME}' and place it in the same folder.")
+    print("You can download it from Hugging Face (search for 'TheBloke GGUF').")
+    print("="*50)
+
+print("✅ Server is ready to accept requests.")
+
+
+# ---- NEW: Add a route to serve the index.html frontend ----
+@app.route('/')
+def serve_index():
+# ... existing code ...
+    # This will send the 'index.html' file from the same directory
+    return send_from_directory('.', 'index.html')
+
+
+# ---- API Endpoint for Searching (NOW WITH RAG) ----
+@app.route('/query', methods=['POST'])
+def query_index():
+# ... existing code ...
+    if not llm:
+        return jsonify({"error": f"LLM model '{MODEL_NAME}' not loaded."}), 500
+
+    # Get the query text from the frontend's JSON request
+# ... existing code ...
+    data = request.get_json()
+    query = data.get('query', '')
+    if not query:
+# ... existing code ...
+        return jsonify({"error": "No query provided"}), 400
+
+    print(f"Received query: {query}")
+
+    # 1. Retrieve Context (Vector Search)
+# ... existing code ...
+    query_vector = model_embed.encode([query])
+    query_vector_np = np.array(query_vector, dtype=np.float32)
+    distances, indices = index.search(query_vector_np, k=3)
+    
+    # Get the actual text snippets
+# ... existing code ...
+    retrieved_context_snippets = [texts[i] for i in indices[0]]
+    context = "\n".join(retrieved_context_snippets)
+
+    # 2. Generate Answer (LLM)
+# ... existing code ...
+    prompt = f"""
+You are an expert NVIDIA GPU consultant. Use the following context to answer the user's question clearly and concisely. If the context doesn't have the answer, say you couldn't find that specific detail.
+
+Context:
+- {context}
+
+Question:
+{query}
+
+Answer:
+"""
+
+    print("...Generating answer with LLM...")
+    try:
+# ... existing code ...
+        response = llm(prompt, max_tokens=300, temperature=0.7, stop=["Question:", "\n"])
+        answer = response["choices"][0]["text"].strip()
+    except Exception as e:
+# ... existing code ...
+        print(f"LLM generation error: {e}")
+        return jsonify({"error": "Failed to generate answer from LLM."}), 500
+
+    print(f"Generated Answer: {answer}")
+
+    # 3. Return the single generated answer
+# ... existing code ...
+    return jsonify({"answer": answer})
+
+
+# ---- Run the Server ----
+if __name__ == '__main__':
+# ... existing code ...
+    # Runs the server on http://127.0.0.1:5000
+    print("✅ Starting Flask server...")
+    print("🚀 Access your app in your browser at: http://127.0.0.1:5000")
+    app.run(port=5000, debug=True)
+
+

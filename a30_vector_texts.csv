@@ -1,0 +1,18 @@
+text
+NVIDIA A30 GPU Specification Summary
+Peak FP64: Tensor Core 10.3 TF
+Peak FP64 Tensor Core: 10.3 TF
+Peak FP32: 10.3 TF
+TF32 Tensor Core: 82 TF  |  165 TF*
+BFLOAT16 Tensor Core: 165 TF  |  330 TF*
+Peak FP16 Tensor Core: 165 TF  |  330 TF*
+Peak INT8 Tensor Core: 330 TOPS  |  661 TOPS*
+Peak INT4 Tensor Core: 661 TOPS  |  1321 TOPS*
+Media engines: 1 optical flow accelerator (OFA)
+"GPU Memory: With up to 24GB of high-bandwidth memory (HBM2), A30 delivers 933GB/s of GPU memory bandwidth, optimal for diverse AI"
+"GPU Memory Bandwidth: With up to 24GB of high-bandwidth memory (HBM2), A30 delivers 933GB/s of GPU memory bandwidth, optimal for diverse AI"
+Interconnect: PCIe Gen4: 64GB/s
+"Form Factor: 2-slot, full height, full length"
+Max thermal design: power (TDP)165W
+Multi-Instance GPU: and HPC workloads in mainstream servers.MULTI-INSTANCE GPU (MIG)
+Virtual GPU (vGPU): software supportNVIDIA AI Enterprise

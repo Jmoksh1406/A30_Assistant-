@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>A30 AI Assistant</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+        #chat-container { border: 1px solid #ddd; height: 400px; overflow-y: auto; padding: 20px; background: #f5f5f5; border-radius: 8px;}
+        .message { margin-bottom: 15px; padding: 10px; border-radius: 5px; }
+        .user { background-color: #e3f2fd; text-align: right; margin-left: 20%; }
+        .bot { background-color: #fff; border: 1px solid #ddd; margin-right: 20%; }
+        .input-area { margin-top: 20px; display: flex; gap: 10px; }
+        input { flex-grow: 1; padding: 10px; font-size: 16px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; font-size: 16px; }
+        button:disabled { background: #ccc; }
+    </style>
+</head>
+<body>
+    <h1>A30 Data Assistant</h1>
+    <div id="chat-container"></div>
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Ask about the A30 data...">
+        <button onclick="sendMessage()" id="send-btn">Send</button>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chat = document.getElementById('chat-container');
+            const btn = document.getElementById('send-btn');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            // Add User Message
+            chat.innerHTML += `<div class="message user">${question}</div>`;
+            input.value = '';
+            btn.disabled = true;
+            btn.innerText = "Thinking...";
+
+            try {
+                const res = await fetch('http://localhost:8000/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+
+                const data = await res.json();
+                chat.innerHTML += `<div class="message bot"><strong>AI:</strong> ${data.answer}</div>`;
+            } catch (err) {
+                chat.innerHTML += `<div class="message bot" style="color:red">Error: Is server.py running?</div>`;
+            }
+
+            btn.disabled = false;
+            btn.innerText = "Send";
+            chat.scrollTop = chat.scrollHeight;
+        }
+    </script>
+</body>
+</html>
